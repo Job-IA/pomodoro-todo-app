@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Todo Pomodoro</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f13;
+      --surface: #1a1a22;
+      --surface2: #22222e;
+      --border: #2e2e3e;
+      --text: #e8e8f0;
+      --text-muted: #7777a0;
+      --accent: #ff6b6b;
+      --accent2: #4ecdc4;
+      --work: #ff6b6b;
+      --break: #4ecdc4;
+      --long-break: #a78bfa;
+      --success: #22c55e;
+      --radius: 12px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 48px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--text);
+      margin-bottom: 28px;
+      opacity: 0.9;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      width: 100%;
+      max-width: 900px;
+    }
+
+    @media (max-width: 680px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    /* ─── CARD ─── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+
+    .card-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    /* ─── POMODORO ─── */
+    .pomo-mode-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 24px;
+    }
+
+    .pomo-tab {
+      flex: 1;
+      padding: 6px 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.03em;
+    }
+
+    .pomo-tab.active[data-mode="work"]   { background: var(--work);       color: #fff; border-color: var(--work);       }
+    .pomo-tab.active[data-mode="break"]  { background: var(--break);      color: #fff; border-color: var(--break);      }
+    .pomo-tab.active[data-mode="long"]   { background: var(--long-break); color: #fff; border-color: var(--long-break); }
+
+    .pomo-timer {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .pomo-circle {
+      position: relative;
+      width: 160px;
+      height: 160px;
+      margin: 0 auto 16px;
+    }
+
+    .pomo-circle svg {
+      transform: rotate(-90deg);
+      width: 160px;
+      height: 160px;
+    }
+
+    .pomo-circle circle {
+      fill: none;
+      stroke-width: 6;
+      stroke-linecap: round;
+    }
+
+    .circle-bg   { stroke: var(--border); }
+    .circle-prog { stroke: var(--work); transition: stroke-dashoffset 0.5s linear, stroke 0.3s; }
+
+    .pomo-time {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pomo-time span.label {
+      font-size: 0.65rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .pomo-active-task {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-align: center;
+      min-height: 1.2em;
+      margin-bottom: 4px;
+    }
+
+    .pomo-active-task strong { color: var(--text); }
+
+    .pomo-session-count {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+
+    .pomo-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--border);
+      transition: background 0.3s;
+    }
+    .pomo-dot.done { background: var(--work); }
+
+    .pomo-controls {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .btn {
+      padding: 10px 22px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn:active { transform: scale(0.96); }
+
+    .btn-primary { background: var(--work); color: #fff; }
+    .btn-primary[data-mode="break"]      { background: var(--break); }
+    .btn-primary[data-mode="long"]       { background: var(--long-break); }
+    .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+
+    .btn-icon {
+      padding: 8px 10px;
+      background: var(--surface2);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.15s;
+      line-height: 1;
+    }
+    .btn-icon:hover { color: var(--text); background: var(--border); }
+
+    /* ─── SETTINGS ─── */
+    .pomo-settings {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .settings-row label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .settings-row input[type=number] {
+      width: 64px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 0.82rem;
+      text-align: center;
+    }
+
+    /* ─── TODO ─── */
+    .todo-add {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .todo-input {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .todo-input:focus { border-color: var(--accent); }
+    .todo-input::placeholder { color: var(--text-muted); }
+
+    .todo-add-btn {
+      padding: 10px 16px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      font-weight: 700;
+      transition: opacity 0.15s;
+    }
+    .todo-add-btn:hover { opacity: 0.85; }
+
+    .todo-filters {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .filter-btn {
+      padding: 4px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .filter-btn.active {
+      background: var(--surface2);
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .todo-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      transition: border-color 0.2s;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .todo-item:hover { border-color: #444460; }
+    .todo-item.active-pomo { border-color: var(--work); background: rgba(255,107,107,0.06); }
+    .todo-item.done { opacity: 0.5; }
+
+    .todo-check {
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+    .todo-check:hover { border-color: var(--success); }
+    .todo-item.done .todo-check { background: var(--success); border-color: var(--success); }
+    .todo-check::after {
+      content: '✓';
+      font-size: 0.7rem;
+      color: #fff;
+      opacity: 0;
+    }
+    .todo-item.done .todo-check::after { opacity: 1; }
+
+    .todo-text {
+      flex: 1;
+      font-size: 0.88rem;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+    .todo-item.done .todo-text { text-decoration: line-through; }
+
+    .todo-pomos {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .todo-pomos span { color: var(--work); font-weight: 600; }
+
+    .todo-actions {
+      display: flex;
+      gap: 4px;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+    .todo-item:hover .todo-actions { opacity: 1; }
+
+    .todo-action-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.85rem;
+      padding: 2px 4px;
+      border-radius: 4px;
+      transition: all 0.15s;
+    }
+    .todo-action-btn:hover { color: var(--text); background: var(--border); }
+    .todo-action-btn.del:hover { color: var(--accent); }
+    .todo-action-btn.pomo-pick:hover { color: var(--work); }
+
+    .todo-empty {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    .todo-stats {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* ─── NOTIFICATION ─── */
+    .notif {
+      position: fixed;
+      bottom: 24px; right: 24px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      font-size: 0.85rem;
+      max-width: 280px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 99;
+    }
+    .notif.show { transform: translateY(0); opacity: 1; }
+
+    /* ─── SCROLLBAR ─── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<h1>Todo · Pomodoro</h1>
+
+<div class="layout">
+
+  <!-- ════ POMODORO ════ -->
+  <div class="card">
+    <div class="card-title">Minuteur Pomodoro</div>
+
+    <div class="pomo-mode-tabs">
+      <button class="pomo-tab active" data-mode="work"  onclick="setMode('work')">Travail</button>
+      <button class="pomo-tab"        data-mode="break" onclick="setMode('break')">Pause</button>
+      <button class="pomo-tab"        data-mode="long"  onclick="setMode('long')">Longue pause</button>
+    </div>
+
+    <div class="pomo-timer">
+      <div class="pomo-circle">
+        <svg viewBox="0 0 160 160">
+          <circle class="circle-bg"   cx="80" cy="80" r="70" />
+          <circle class="circle-prog" cx="80" cy="80" r="70"
+            stroke-dasharray="439.82"
+            stroke-dashoffset="0"
+            id="progressCircle"
+          />
+        </svg>
+        <div class="pomo-time">
+          <span id="timerDisplay">25:00</span>
+          <span class="label" id="modeLabel">Travail</span>
+        </div>
+      </div>
+
+      <div class="pomo-active-task" id="activeTaskLabel">Aucune tâche sélectionnée</div>
+
+      <div class="pomo-session-count" id="sessionDots">
+        <div class="pomo-dot"></div>
+        <div class="pomo-dot"></div>
+        <div class="pomo-dot"></div>
+        <div class="pomo-dot"></div>
+      </div>
+    </div>
+
+    <div class="pomo-controls">
+      <button class="btn btn-primary" id="startBtn" data-mode="work" onclick="toggleTimer()">Démarrer</button>
+      <button class="btn btn-secondary" onclick="resetTimer()">Réinitialiser</button>
+      <button class="btn-icon" title="Passer" onclick="skipTimer()">⏭</button>
+    </div>
+
+    <div class="pomo-settings">
+      <div class="settings-row">
+        <label>Travail (min)</label>
+        <input type="number" id="workDuration"  value="25" min="1" max="60" onchange="onSettingsChange()" />
+      </div>
+      <div class="settings-row">
+        <label>Pause courte (min)</label>
+        <input type="number" id="breakDuration" value="5"  min="1" max="30" onchange="onSettingsChange()" />
+      </div>
+      <div class="settings-row">
+        <label>Pause longue (min)</label>
+        <input type="number" id="longDuration"  value="15" min="1" max="60" onchange="onSettingsChange()" />
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ TODO ════ -->
+  <div class="card">
+    <div class="card-title">Tâches</div>
+
+    <div class="todo-add">
+      <input class="todo-input" id="todoInput" type="text" placeholder="Ajouter une tâche…"
+        onkeydown="if(event.key==='Enter') addTodo()" />
+      <button class="todo-add-btn" onclick="addTodo()">+</button>
+    </div>
+
+    <div class="todo-filters">
+      <button class="filter-btn active" data-filter="all"       onclick="setFilter('all')">Tout</button>
+      <button class="filter-btn"        data-filter="active"    onclick="setFilter('active')">En cours</button>
+      <button class="filter-btn"        data-filter="completed" onclick="setFilter('completed')">Terminé</button>
+    </div>
+
+    <div class="todo-list" id="todoList"></div>
+
+    <div class="todo-stats">
+      <span id="statsLeft"></span>
+      <button style="background:none;border:none;color:var(--text-muted);font-size:0.75rem;cursor:pointer"
+        onclick="clearCompleted()">Supprimer terminées</button>
+    </div>
+  </div>
+</div>
+
+<div class="notif" id="notif"></div>
+
+<script>
+  // ─── STATE ───
+  let todos = JSON.parse(localStorage.getItem('todos') || '[]');
+  let activeTaskId = localStorage.getItem('activeTaskId') || null;
+  let sessionsDone = parseInt(localStorage.getItem('sessionsDone') || '0');
+  let filter = 'all';
+
+  let mode = 'work';
+  let running = false;
+  let remaining = 0;
+  let total = 0;
+  let interval = null;
+
+  const MODES = {
+    work:  { label: 'Travail',       key: 'workDuration',  default: 25, color: 'var(--work)'       },
+    break: { label: 'Pause',         key: 'breakDuration', default: 5,  color: 'var(--break)'      },
+    long:  { label: 'Longue pause',  key: 'longDuration',  default: 15, color: 'var(--long-break)' },
+  };
+
+  // ─── PERSISTENCE ───
+  function save() {
+    localStorage.setItem('todos', JSON.stringify(todos));
+    localStorage.setItem('activeTaskId', activeTaskId || '');
+    localStorage.setItem('sessionsDone', sessionsDone);
+  }
+
+  // ─── TIMER ───
+  function getDuration(m) {
+    const val = parseInt(document.getElementById(MODES[m].key).value) || MODES[m].default;
+    return val * 60;
+  }
+
+  function setMode(m, autoStart = false) {
+    if (running) stopTimer();
+    mode = m;
+    remaining = getDuration(m);
+    total = remaining;
+    document.querySelectorAll('.pomo-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === m));
+    document.getElementById('modeLabel').textContent = MODES[m].label;
+    document.getElementById('startBtn').dataset.mode = m;
+    updateTimerDisplay();
+    updateProgress();
+    if (autoStart) startTimer();
+  }
+
+  function startTimer() {
+    running = true;
+    document.getElementById('startBtn').textContent = 'Pause';
+    interval = setInterval(tick, 1000);
+  }
+
+  function stopTimer() {
+    running = false;
+    document.getElementById('startBtn').textContent = 'Reprendre';
+    clearInterval(interval);
+    interval = null;
+  }
+
+  function toggleTimer() {
+    if (!running) startTimer(); else stopTimer();
+  }
+
+  function resetTimer() {
+    stopTimer();
+    document.getElementById('startBtn').textContent = 'Démarrer';
+    remaining = getDuration(mode);
+    total = remaining;
+    updateTimerDisplay();
+    updateProgress();
+  }
+
+  function skipTimer() {
+    stopTimer();
+    onTimerEnd();
+  }
+
+  function tick() {
+    remaining--;
+    updateTimerDisplay();
+    updateProgress();
+    if (remaining <= 0) { clearInterval(interval); interval = null; onTimerEnd(); }
+  }
+
+  function onTimerEnd() {
+    running = false;
+    document.getElementById('startBtn').textContent = 'Démarrer';
+
+    if (mode === 'work') {
+      sessionsDone++;
+      if (activeTaskId) {
+        const t = todos.find(t => t.id === activeTaskId);
+        if (t) { t.pomos = (t.pomos || 0) + 1; }
+      }
+      save();
+      renderTodos();
+      updateSessionDots();
+      notify('🍅 Pomodoro terminé ! Prenez une pause.');
+      const nextMode = (sessionsDone % 4 === 0) ? 'long' : 'break';
+      setMode(nextMode, true);
+    } else {
+      notify('⏰ Pause terminée ! Retour au travail.');
+      setMode('work');
+    }
+  }
+
+  function updateTimerDisplay() {
+    const m = Math.floor(remaining / 60).toString().padStart(2, '0');
+    const s = (remaining % 60).toString().padStart(2, '0');
+    document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+    document.title = running ? `${m}:${s} · Todo Pomodoro` : 'Todo Pomodoro';
+  }
+
+  function updateProgress() {
+    const circ = document.getElementById('progressCircle');
+    const r = 70;
+    const dashArray = 2 * Math.PI * r;
+    const progress = total > 0 ? remaining / total : 1;
+    circ.style.strokeDashoffset = dashArray * (1 - progress);
+    circ.style.stroke = MODES[mode].color;
+  }
+
+  function updateSessionDots() {
+    const dots = document.querySelectorAll('.pomo-dot');
+    dots.forEach((d, i) => d.classList.toggle('done', i < (sessionsDone % 4 || (sessionsDone > 0 && sessionsDone % 4 === 0 ? 4 : 0))));
+  }
+
+  function onSettingsChange() {
+    if (!running) { remaining = getDuration(mode); total = remaining; updateTimerDisplay(); updateProgress(); }
+  }
+
+  // ─── TODOS ───
+  function addTodo() {
+    const input = document.getElementById('todoInput');
+    const text = input.value.trim();
+    if (!text) return;
+    todos.unshift({ id: Date.now().toString(), text, done: false, pomos: 0 });
+    input.value = '';
+    save();
+    renderTodos();
+  }
+
+  function toggleTodo(id) {
+    const t = todos.find(t => t.id === id);
+    if (t) { t.done = !t.done; if (t.done && activeTaskId === id) setActiveTask(null); }
+    save();
+    renderTodos();
+  }
+
+  function deleteTodo(id) {
+    todos = todos.filter(t => t.id !== id);
+    if (activeTaskId === id) setActiveTask(null);
+    save();
+    renderTodos();
+  }
+
+  function setActiveTask(id) {
+    activeTaskId = id;
+    const t = todos.find(t => t.id === id);
+    document.getElementById('activeTaskLabel').innerHTML = t
+      ? `Tâche : <strong>${t.text}</strong>`
+      : 'Aucune tâche sélectionnée';
+    save();
+    renderTodos();
+  }
+
+  function clearCompleted() {
+    todos = todos.filter(t => !t.done);
+    if (activeTaskId && !todos.find(t => t.id === activeTaskId)) setActiveTask(null);
+    save();
+    renderTodos();
+  }
+
+  function setFilter(f) {
+    filter = f;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === f));
+    renderTodos();
+  }
+
+  function renderTodos() {
+    const list = document.getElementById('todoList');
+    let visible = todos;
+    if (filter === 'active')    visible = todos.filter(t => !t.done);
+    if (filter === 'completed') visible = todos.filter(t => t.done);
+
+    if (visible.length === 0) {
+      list.innerHTML = `<div class="todo-empty">Aucune tâche${filter !== 'all' ? ' dans cette catégorie' : ''}.</div>`;
+    } else {
+      list.innerHTML = visible.map(t => `
+        <div class="todo-item ${t.done ? 'done' : ''} ${t.id === activeTaskId ? 'active-pomo' : ''}"
+             onclick="setActiveTask('${t.id}')">
+          <div class="todo-check" onclick="event.stopPropagation(); toggleTodo('${t.id}')"></div>
+          <span class="todo-text">${escHtml(t.text)}</span>
+          ${t.pomos > 0 ? `<div class="todo-pomos">🍅 <span>${t.pomos}</span></div>` : ''}
+          <div class="todo-actions" onclick="event.stopPropagation()">
+            <button class="todo-action-btn pomo-pick" title="Sélectionner pour Pomodoro"
+              onclick="setActiveTask('${t.id}')">🎯</button>
+            <button class="todo-action-btn del" title="Supprimer"
+              onclick="deleteTodo('${t.id}')">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    const left = todos.filter(t => !t.done).length;
+    document.getElementById('statsLeft').textContent = `${left} tâche${left !== 1 ? 's' : ''} restante${left !== 1 ? 's' : ''}`;
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ─── NOTIFICATION ───
+  let notifTimeout;
+  function notify(msg) {
+    const el = document.getElementById('notif');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(notifTimeout);
+    notifTimeout = setTimeout(() => el.classList.remove('show'), 4000);
+  }
+
+  // ─── INIT ───
+  setMode('work');
+  updateSessionDots();
+  renderTodos();
+  if (activeTaskId) {
+    const t = todos.find(t => t.id === activeTaskId);
+    if (t) document.getElementById('activeTaskLabel').innerHTML = `Tâche : <strong>${t.text}</strong>`;
+  }
+</script>
+</body>
+</html>
