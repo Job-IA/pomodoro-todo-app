@@ -212,9 +212,15 @@ function addTodo() {
 
 // Bascule l'état fait/pas fait.
 // Si la tâche cochée était la tâche Pomodoro active, elle est automatiquement désélectionnée.
+// completedAt est enregistré pour alimenter les statistiques dans stats.html.
 function toggleTodo(id) {
   const t = todos.find(t => t.id === id);
-  if (t) { t.done = !t.done; if (t.done && activeTaskId === id) setActiveTask(null); }
+  if (t) {
+    t.done = !t.done;
+    // Horodatage ISO : set quand on coche, effacé quand on décoche
+    t.completedAt = t.done ? new Date().toISOString() : null;
+    if (t.done && activeTaskId === id) setActiveTask(null);
+  }
   save();
   renderTodos();
 }

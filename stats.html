@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Statistiques — Todo Pomodoro</title>
+  <style>
+    /* ─── VARIABLES (synchronisées avec styles.css) ─── */
+    :root {
+      --bg:         #0f0f13;
+      --surface:    #1a1a22;
+      --surface2:   #22222e;
+      --border:     #2e2e3e;
+      --text:       #e8e8f0;
+      --text-muted: #7777a0;
+      --accent:     #ff6b6b;
+      --accent2:    #4ecdc4;
+      --work:       #ff6b6b;
+      --break:      #4ecdc4;
+      --long-break: #a78bfa;
+      --success:    #22c55e;
+      --radius:     12px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      padding: 24px 24px 64px;
+    }
+
+    .page {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    /* ─── HEADER ─── */
+    .stats-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+
+    .btn-back:hover {
+      color: var(--text);
+      border-color: var(--accent2);
+      background: var(--surface2);
+    }
+
+    .stats-header h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      opacity: 0.9;
+    }
+
+    /* ─── CARTES DE STATISTIQUES ─── */
+    .stat-cards {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 36px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .stat-card-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+
+    .stat-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .stat-dot.red  { background: var(--work); }
+    .stat-dot.teal { background: var(--accent2); }
+
+    .stat-card-value {
+      font-size: 2rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .stat-card-value.red  { color: var(--work); }
+    .stat-card-value.teal { color: var(--accent2); }
+
+    .stat-card-unit {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-left: 4px;
+    }
+
+    /* ─── SECTION TITRE ─── */
+    .section-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      margin-bottom: 16px;
+    }
+
+    /* ─── NAVIGATION SEMAINE ─── */
+    .week-nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .week-nav-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+
+    .week-nav-btn:hover:not(:disabled) {
+      border-color: var(--accent2);
+      color: var(--accent2);
+    }
+
+    .week-nav-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    #weekLabel {
+      flex: 1;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* ─── GROUPES PAR JOUR ─── */
+    .day-group {
+      margin-bottom: 28px;
+    }
+
+    .day-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+
+    .day-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: capitalize;
+      letter-spacing: 0.03em;
+    }
+
+    .day-count {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ─── LIGNES DE TÂCHES ─── */
+    .task-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 6px;
+      transition: border-color 0.15s;
+    }
+
+    .task-row:hover { border-color: #444460; }
+
+    .task-check {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--success);
+      color: #fff;
+      font-size: 0.62rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .task-time {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      min-width: 38px;
+    }
+
+    .task-name {
+      flex: 1;
+      font-size: 0.88rem;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .task-badges {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .badge {
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+
+    .badge-project {
+      background: rgba(78, 205, 196, 0.1);
+      color: var(--accent2);
+      border: 1px solid rgba(78, 205, 196, 0.22);
+    }
+
+    .badge-pomo {
+      background: rgba(255, 107, 107, 0.1);
+      color: var(--work);
+      border: 1px solid rgba(255, 107, 107, 0.2);
+    }
+
+    /* ─── ÉTAT VIDE ─── */
+    .empty-state {
+      text-align: center;
+      padding: 56px 16px;
+      color: var(--text-muted);
+    }
+
+    .empty-icon {
+      font-size: 2.4rem;
+      margin-bottom: 14px;
+      opacity: 0.35;
+    }
+
+    .empty-state p       { font-size: 0.88rem; margin-bottom: 6px; }
+    .empty-state .hint   { font-size: 0.78rem; opacity: 0.65; }
+
+    /* ─── TÂCHES SANS DATE (legacy) ─── */
+    .legacy-note {
+      margin-top: 32px;
+      padding: 14px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .legacy-note strong { color: var(--text); }
+
+    /* ─── SCROLLBAR ─── */
+    ::-webkit-scrollbar       { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 700px) {
+      .stat-cards { grid-template-columns: repeat(2, 1fr); }
+      .task-row   { flex-wrap: wrap; }
+    }
+
+    @media (max-width: 400px) {
+      .stat-cards { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ════ HEADER ════ -->
+  <header class="stats-header">
+    <a href="index.html" class="btn-back">← Retour</a>
+    <h1>Statistiques</h1>
+  </header>
+
+  <!-- ════ CARTES DE STATISTIQUES ════ -->
+  <div class="stat-cards">
+    <div class="stat-card">
+      <div class="stat-card-label">
+        <span class="stat-dot red"></span>Temps Pomodoro total
+      </div>
+      <div class="stat-card-value red" id="statPomoTotal">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card-label">
+        <span class="stat-dot teal"></span>Tâches totales terminées
+      </div>
+      <div class="stat-card-value teal" id="statTotal">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card-label">
+        <span class="stat-dot teal"></span>Tâches terminées cette semaine
+      </div>
+      <div class="stat-card-value teal" id="statWeek">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card-label">
+        <span class="stat-dot teal"></span>Tâches terminées aujourd'hui
+      </div>
+      <div class="stat-card-value teal" id="statToday">0</div>
+    </div>
+  </div>
+
+  <!-- ════ VUE HEBDOMADAIRE ════ -->
+  <div class="section-title">Tâches terminées cette semaine</div>
+
+  <div class="week-nav">
+    <button class="week-nav-btn" id="btnPrev" onclick="changeStatsWeek(-1)" title="Semaine précédente">‹</button>
+    <span id="weekLabel"></span>
+    <button class="week-nav-btn" id="btnNext" onclick="changeStatsWeek(1)" title="Semaine suivante">›</button>
+  </div>
+
+  <div id="weekTasks"></div>
+  <div id="legacyNote"></div>
+
+</div><!-- /.page -->
+
+<script>
+// ─── ÉTAT ─────────────────────────────────────────────────────────────────
+let todos      = [];
+let projects   = [];
+let weekOffset = 0; // 0 = semaine courante, -1 = semaine précédente, etc.
+
+
+// ─── CHARGEMENT ────────────────────────────────────────────────────────────
+function loadData() {
+  todos    = JSON.parse(localStorage.getItem('todos')    || '[]');
+  projects = JSON.parse(localStorage.getItem('projects') || '[]');
+}
+
+
+// ─── UTILITAIRES ───────────────────────────────────────────────────────────
+
+// Retourne {start, end} (Dates) du lundi au dimanche de la semaine cible.
+function getWeekRange(offset) {
+  const now = new Date();
+  const dow = now.getDay();                  // 0=dim ... 6=sam
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - ((dow + 6) % 7) + offset * 7);
+  monday.setHours(0, 0, 0, 0);
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  sunday.setHours(23, 59, 59, 999);
+  return { start: monday, end: sunday };
+}
+
+// "17 – 23 juin 2026" ou "28 mai – 3 juin 2026" si le mois change.
+function formatWeekLabel(start, end) {
+  const sDay = start.getDate();
+  if (start.getMonth() === end.getMonth()) {
+    const endPart = end.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    return `${sDay} – ${endPart}`;
+  }
+  const startPart = start.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+  const endPart   = end.toLocaleDateString('fr-FR',   { day: 'numeric', month: 'long', year: 'numeric' });
+  return `${startPart} – ${endPart}`;
+}
+
+// "YYYY-MM-DD" → "lundi 17 juin" (midi pour éviter les décalages TZ)
+function formatDayHeader(isoDate) {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  return new Date(y, m - 1, d, 12).toLocaleDateString('fr-FR', {
+    weekday: 'long', day: 'numeric', month: 'long'
+  });
+}
+
+// ISO string → "HH:mm"
+function formatTime(isoStr) {
+  return new Date(isoStr).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+
+// Minutes → "Xh Ymn" / "—" si zéro
+function formatDuration(min) {
+  if (!min) return '—';
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  if (h === 0) return `${m}mn`;
+  if (m === 0) return `${h}h`;
+  return `${h}h ${m}mn`;
+}
+
+// Nom du projet depuis son ID (null si inconnu)
+function getProjectName(projectId) {
+  const p = projects.find(p => p.id === projectId);
+  return p ? p.name : null;
+}
+
+// Échappe les caractères HTML (anti-XSS)
+function esc(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+
+// ─── CALCUL DES STATISTIQUES ───────────────────────────────────────────────
+function calcGlobalStats() {
+  const completed = todos.filter(t => t.done);
+
+  const now        = new Date();
+  const todayStart = new Date(now); todayStart.setHours(0,  0,  0,   0);
+  const todayEnd   = new Date(now); todayEnd.setHours(23, 59, 59, 999);
+  const { start: wkStart, end: wkEnd } = getWeekRange(0);
+
+  const weekCount  = completed.filter(t => {
+    if (!t.completedAt) return false;
+    const d = new Date(t.completedAt);
+    return d >= wkStart && d <= wkEnd;
+  }).length;
+
+  const todayCount = completed.filter(t => {
+    if (!t.completedAt) return false;
+    const d = new Date(t.completedAt);
+    return d >= todayStart && d <= todayEnd;
+  }).length;
+
+  // Pomodoros : somme de todos[].pomos × 25 min (durée par défaut)
+  const totalPomos   = completed.reduce((s, t) => s + (t.pomos || 0), 0);
+  const pomoMinutes  = totalPomos * 25;
+
+  return {
+    total: completed.length,
+    week:  weekCount,
+    today: todayCount,
+    pomoMinutes,
+  };
+}
+
+
+// ─── RENDU : CARTES ────────────────────────────────────────────────────────
+function renderStatCards() {
+  const s = calcGlobalStats();
+
+  const pomoEl = document.getElementById('statPomoTotal');
+  const min    = s.pomoMinutes % 60;
+  const h      = Math.floor(s.pomoMinutes / 60);
+  if (s.pomoMinutes === 0) {
+    pomoEl.textContent = '—';
+  } else if (h === 0) {
+    pomoEl.innerHTML = `${min}<span class="stat-card-unit">mn</span>`;
+  } else if (min === 0) {
+    pomoEl.innerHTML = `${h}<span class="stat-card-unit">h</span>`;
+  } else {
+    pomoEl.innerHTML = `${h}<span class="stat-card-unit">h</span> ${min}<span class="stat-card-unit">mn</span>`;
+  }
+
+  document.getElementById('statTotal').textContent = s.total;
+  document.getElementById('statWeek').textContent  = s.week;
+  document.getElementById('statToday').textContent = s.today;
+}
+
+
+// ─── RENDU : VUE HEBDOMADAIRE ──────────────────────────────────────────────
+function renderWeekView() {
+  const { start, end } = getWeekRange(weekOffset);
+
+  document.getElementById('weekLabel').textContent = formatWeekLabel(start, end);
+
+  // Bouton "Suivante" désactivé si on est déjà à la semaine courante
+  const btnNext = document.getElementById('btnNext');
+  btnNext.disabled = (weekOffset >= 0);
+
+  // Tâches avec completedAt dans la plage
+  const weekTasks = todos.filter(t => {
+    if (!t.done || !t.completedAt) return false;
+    const d = new Date(t.completedAt);
+    return d >= start && d <= end;
+  });
+
+  const container = document.getElementById('weekTasks');
+
+  if (weekTasks.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">✓</div>
+        <p>Aucune tâche terminée cette semaine.</p>
+        ${weekOffset === 0 ? '<p class="hint">Cochez une tâche dans l\'application pour la voir apparaître ici.</p>' : ''}
+      </div>`;
+    return;
+  }
+
+  // Grouper par jour (clé locale YYYY-MM-DD)
+  const byDay = {};
+  weekTasks.forEach(t => {
+    const d = new Date(t.completedAt);
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    (byDay[key] = byDay[key] || []).push(t);
+  });
+
+  // Jours du plus récent au plus ancien
+  const sortedDays = Object.keys(byDay).sort((a, b) => b.localeCompare(a));
+
+  container.innerHTML = sortedDays.map(day => {
+    // Tâches triées par heure décroissante dans le jour
+    const tasks = [...byDay[day]].sort((a, b) =>
+      new Date(b.completedAt) - new Date(a.completedAt)
+    );
+    const count = tasks.length;
+
+    const rows = tasks.map(t => {
+      const projectName = getProjectName(t.projectId);
+      const time    = formatTime(t.completedAt);
+      const project = projectName
+        ? `<span class="badge badge-project">${esc(projectName)}</span>`
+        : '';
+      const pomos   = (t.pomos || 0) > 0
+        ? `<span class="badge badge-pomo">🍅 ${t.pomos}</span>`
+        : '';
+      return `
+        <div class="task-row">
+          <span class="task-check">✓</span>
+          <span class="task-time">${time}</span>
+          <span class="task-name">${esc(t.text)}</span>
+          <div class="task-badges">${project}${pomos}</div>
+        </div>`;
+    }).join('');
+
+    return `
+      <div class="day-group">
+        <div class="day-header">
+          <span class="day-label">${esc(formatDayHeader(day))}</span>
+          <span class="day-count">${count} tâche${count > 1 ? 's' : ''}</span>
+        </div>
+        ${rows}
+      </div>`;
+  }).join('');
+}
+
+
+// ─── RENDU : NOTE TÂCHES LEGACY ────────────────────────────────────────────
+function renderLegacyNote() {
+  const legacyCount = todos.filter(t => t.done && !t.completedAt).length;
+  const el = document.getElementById('legacyNote');
+  if (legacyCount === 0) {
+    el.innerHTML = '';
+    return;
+  }
+  el.innerHTML = `
+    <div class="legacy-note">
+      ℹ️ <strong>${legacyCount} tâche${legacyCount > 1 ? 's terminées' : ' terminée'}</strong>
+      antérieure${legacyCount > 1 ? 's' : ''} n'a${legacyCount > 1 ? 'ont' : ''} pas d'horodatage
+      et n'apparaî${legacyCount > 1 ? 'ssent' : 't'} pas dans la vue semaine.
+      Elle${legacyCount > 1 ? 's sont' : ' est'} comptabilisée${legacyCount > 1 ? 's' : ''}
+      dans le total ci-dessus.
+    </div>`;
+}
+
+
+// ─── RENDU PRINCIPAL ───────────────────────────────────────────────────────
+function renderStats() {
+  loadData();
+  renderStatCards();
+  renderWeekView();
+  renderLegacyNote();
+}
+
+
+// ─── NAVIGATION ────────────────────────────────────────────────────────────
+function changeStatsWeek(delta) {
+  weekOffset += delta;
+  if (weekOffset > 0) weekOffset = 0;
+  renderWeekView();
+}
+
+
+// ─── INIT ──────────────────────────────────────────────────────────────────
+renderStats();
+
+// Actualisation automatique si l'application modifie localStorage dans un autre onglet
+window.addEventListener('storage', function(e) {
+  if (e.key === 'todos' || e.key === 'projects') {
+    renderStats();
+  }
+});
+</script>
+</body>
+</html>
