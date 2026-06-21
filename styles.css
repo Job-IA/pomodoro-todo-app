@@ -1,0 +1,576 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   styles.css — Todo · Pomodoro
+   Thème sombre, mise en page deux colonnes, Pomodoro et liste de tâches.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+
+/* ─── RESET ──────────────────────────────────────────────────────────────── */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+
+/* ─── VARIABLES / THÈME ──────────────────────────────────────────────────── */
+/* Toutes les couleurs et valeurs réutilisables de l'application.
+   Modifier ces variables suffit pour changer le thème globalement. */
+
+:root {
+  --bg:         #0f0f13;
+  --surface:    #1a1a22;
+  --surface2:   #22222e;
+  --border:     #2e2e3e;
+  --text:       #e8e8f0;
+  --text-muted: #7777a0;
+  --accent:     #ff6b6b;
+  --accent2:    #4ecdc4;
+  --work:       #ff6b6b;
+  --break:      #4ecdc4;
+  --long-break: #a78bfa;
+  --success:    #22c55e;
+  --radius:     12px;
+}
+
+
+/* ─── LAYOUT GÉNÉRAL ────────────────────────────────────────────────────── */
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 16px 48px;
+}
+
+h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--text);
+  margin-bottom: 28px;
+  opacity: 0.9;
+}
+
+/* Grille principale : deux colonnes côte à côte (Pomodoro | Tâches) */
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  width: 100%;
+  max-width: 900px;
+}
+
+
+/* ─── RESPONSIVE ────────────────────────────────────────────────────────── */
+/* En dessous de 680 px, les deux colonnes passent en colonne unique. */
+
+@media (max-width: 680px) {
+  .layout { grid-template-columns: 1fr; }
+}
+
+
+/* ─── CARDS ──────────────────────────────────────────────────────────────── */
+/* Conteneur de surface élevée utilisé pour la carte Pomodoro et la carte Tâches. */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+
+.card-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 20px;
+}
+
+
+/* ─── POMODORO : ONGLETS DE MODE ─────────────────────────────────────────── */
+
+.pomo-mode-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 24px;
+}
+
+.pomo-tab {
+  flex: 1;
+  padding: 6px 4px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.03em;
+}
+
+/* Couleur de l'onglet actif selon le mode */
+.pomo-tab.active[data-mode="work"]  { background: var(--work);       color: #fff; border-color: var(--work);       }
+.pomo-tab.active[data-mode="break"] { background: var(--break);      color: #fff; border-color: var(--break);      }
+.pomo-tab.active[data-mode="long"]  { background: var(--long-break); color: #fff; border-color: var(--long-break); }
+
+
+/* ─── POMODORO : CERCLE SVG ──────────────────────────────────────────────── */
+
+.pomo-timer {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.pomo-circle {
+  position: relative;
+  width: 160px;
+  height: 160px;
+  margin: 0 auto 16px;
+}
+
+/* Le SVG est pivoté pour que la progression parte du haut */
+.pomo-circle svg {
+  transform: rotate(-90deg);
+  width: 160px;
+  height: 160px;
+}
+
+.pomo-circle circle {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.circle-bg   { stroke: var(--border); }
+.circle-prog { stroke: var(--work); transition: stroke-dashoffset 0.5s linear, stroke 0.3s; }
+
+/* Affichage du temps centré sur le cercle */
+.pomo-time {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pomo-time span.label {
+  font-size: 0.65rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+
+/* ─── POMODORO : TÂCHE ACTIVE ET POINTS DE SESSION ──────────────────────── */
+
+/* Nom de la tâche Pomodoro sélectionnée, sous le cercle */
+.pomo-active-task {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-align: center;
+  min-height: 1.2em;
+  margin-bottom: 4px;
+}
+
+.pomo-active-task strong { color: var(--text); }
+
+/* 4 points représentant le cycle de sessions (remplis = Pomodoros effectués) */
+.pomo-session-count {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 20px;
+}
+
+.pomo-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--border);
+  transition: background 0.3s;
+}
+
+.pomo-dot.done { background: var(--work); }
+
+
+/* ─── BOUTONS ────────────────────────────────────────────────────────────── */
+
+.pomo-controls {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+/* Bouton de base */
+.btn {
+  padding: 10px 22px;
+  border-radius: 8px;
+  border: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.btn:active { transform: scale(0.96); }
+
+/* Variantes colorées selon le mode Pomodoro */
+.btn-primary                    { background: var(--work);    color: #fff; }
+.btn-primary[data-mode="break"] { background: var(--break);               }
+.btn-primary[data-mode="long"]  { background: var(--long-break);          }
+
+.btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+
+/* Petit bouton icône (ex: ⏭ Passer) */
+.btn-icon {
+  padding: 8px 10px;
+  background: var(--surface2);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  transition: all 0.15s;
+  line-height: 1;
+}
+
+.btn-icon:hover { color: var(--text); background: var(--border); }
+
+
+/* ─── POMODORO : RÉGLAGES ────────────────────────────────────────────────── */
+/* Inputs de durée (travail / pause courte / pause longue) */
+
+.pomo-settings {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.settings-row label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.settings-row input[type=number] {
+  width: 64px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+
+/* ─── TÂCHES : FORMULAIRE D'AJOUT ───────────────────────────────────────── */
+
+.todo-add {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.todo-input {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 0.88rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.todo-input:focus       { border-color: var(--accent); }
+.todo-input::placeholder { color: var(--text-muted); }
+
+.todo-add-btn {
+  padding: 10px 16px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  cursor: pointer;
+  font-weight: 700;
+  transition: opacity 0.15s;
+}
+
+.todo-add-btn:hover { opacity: 0.85; }
+
+
+/* ─── TÂCHES : FILTRES ───────────────────────────────────────────────────── */
+
+.todo-filters {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.filter-btn {
+  padding: 4px 12px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.filter-btn.active {
+  background: var(--surface2);
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+
+/* ─── TÂCHES : LISTE ────────────────────────────────────────────────────── */
+
+.todo-list { display: flex; flex-direction: column; gap: 8px; }
+
+.todo-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  transition: border-color 0.2s;
+  cursor: pointer;
+  position: relative;
+}
+
+.todo-item:hover       { border-color: #444460; }
+.todo-item.active-pomo { border-color: var(--work); background: rgba(255,107,107,0.06); }
+.todo-item.done        { opacity: 0.5; }
+
+/* Checkbox circulaire */
+.todo-check {
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  cursor: pointer;
+}
+
+.todo-check:hover                  { border-color: var(--success); }
+.todo-item.done .todo-check        { background: var(--success); border-color: var(--success); }
+
+.todo-check::after {
+  content: '✓';
+  font-size: 0.7rem;
+  color: #fff;
+  opacity: 0;
+}
+
+.todo-item.done .todo-check::after { opacity: 1; }
+
+/* Texte de la tâche */
+.todo-text {
+  flex: 1;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.todo-item.done .todo-text { text-decoration: line-through; }
+
+/* Compteur de Pomodoros associés à la tâche */
+.todo-pomos {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.todo-pomos span { color: var(--work); font-weight: 600; }
+
+/* Boutons d'action (🎯 sélectionner / ✕ supprimer) — visibles au survol */
+.todo-actions {
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.todo-item:hover .todo-actions { opacity: 1; }
+
+.todo-action-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 0.85rem;
+  padding: 2px 4px;
+  border-radius: 4px;
+  transition: all 0.15s;
+}
+
+.todo-action-btn:hover          { color: var(--text); background: var(--border); }
+.todo-action-btn.del:hover      { color: var(--accent); }
+.todo-action-btn.pomo-pick:hover { color: var(--work); }
+
+/* Message affiché quand la liste est vide */
+.todo-empty {
+  text-align: center;
+  padding: 32px 16px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+
+/* ─── TÂCHES : STATISTIQUES ──────────────────────────────────────────────── */
+
+.todo-stats {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+
+/* ─── PROJETS ────────────────────────────────────────────────────────────── */
+
+/* Ligne d'ajout d'un projet : input + bouton */
+.project-add {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+/* Champ texte du nom de projet */
+.project-input {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 0.82rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.project-input:focus       { border-color: var(--accent2); }
+.project-input::placeholder { color: var(--text-muted); }
+
+/* Bouton "+ Projet" — couleur accent2 pour le distinguer du bouton todo */
+.project-add-btn {
+  padding: 7px 12px;
+  background: var(--accent2);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.15s;
+}
+
+.project-add-btn:hover { opacity: 0.85; }
+
+/* Conteneur des onglets de projet (rendu dynamiquement par renderProjects) */
+.project-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+/* Un onglet = bouton de sélection + éventuel bouton de suppression */
+.project-tab {
+  display: flex;
+  align-items: center;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.project-tab.active { border-color: var(--accent2); background: rgba(78,205,196,0.08); }
+
+/* Bouton principal : clic → sélectionner le projet */
+.project-tab-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 10px;
+}
+
+.project-tab.active .project-tab-btn { color: var(--accent2); }
+
+/* Bouton ✕ de suppression (visible seulement quand il y a plusieurs projets) */
+.project-del-btn {
+  background: none;
+  border: none;
+  border-left: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.65rem;
+  cursor: pointer;
+  padding: 4px 6px;
+  transition: all 0.15s;
+}
+
+.project-del-btn:hover { color: var(--accent); background: rgba(255,107,107,0.1); }
+
+
+/* ─── NOTIFICATION ───────────────────────────────────────────────────────── */
+/* Toast animé, affiché en bas à droite pendant 4 secondes. */
+
+.notif {
+  position: fixed;
+  bottom: 24px; right: 24px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-size: 0.85rem;
+  max-width: 280px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  transform: translateY(80px);
+  opacity: 0;
+  transition: all 0.3s ease;
+  z-index: 99;
+}
+
+.notif.show { transform: translateY(0); opacity: 1; }
+
+
+/* ─── SCROLLBAR ──────────────────────────────────────────────────────────── */
+
+::-webkit-scrollbar       { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
